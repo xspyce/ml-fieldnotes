@@ -25,6 +25,11 @@ def target(y: ArrayLike, n: int, *, numeric: bool = False) -> np.ndarray:
     kinds = "iuf" if numeric else "biufUS"
     if values.shape != (n,) or values.dtype.kind not in kinds:
         raise ValueError("y must be a 1-D array of supported values, one per sample")
+    if values.dtype.kind in "US" and not isinstance(y, np.ndarray):
+        # NumPy can promote a mixed sequence such as ["red", np.nan] to text.
+        original = np.asarray(y, dtype=object)
+        if not all(isinstance(label, (str, bytes)) for label in original):
+            raise ValueError("y must contain only text labels or only finite numeric labels")
     if values.dtype.kind in "iuf" and not np.isfinite(values).all():
         raise ValueError("y contains NaN or infinity")
     return values.astype(float) if numeric else values
