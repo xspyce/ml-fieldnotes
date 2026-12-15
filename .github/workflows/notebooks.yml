@@ -1,0 +1,20 @@
+name: Teaching notebooks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the project and notebook kernel
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps '.[study]'
+      - name: Validate and execute all studies
+        run: .venv/bin/python tools/check_notebooks.py
