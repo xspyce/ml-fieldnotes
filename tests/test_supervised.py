@@ -67,6 +67,20 @@ class SupervisedTests(unittest.TestCase):
         assert_array_equal(tied.predict([[1]]), ["b"])
         assert_array_equal(KNeighborsClassifier(2).fit([[0], [2]], ["b", "a"]).predict([[1]]), ["a"])
 
+    def test_mixed_labels_are_rejected_before_they_become_strings(self):
+        X = [[0], [1], [2]]
+        for model in (LogisticRegression(), KNeighborsClassifier(1)):
+            for invalid in (np.nan, np.inf, -np.inf, 7, None):
+                with self.subTest(model=type(model).__name__, invalid=invalid):
+                    with self.assertRaisesRegex(ValueError, "y"):
+                        model.fit(X, ["red", invalid, "blue"])
+
+    def test_literal_nan_is_a_valid_text_label(self):
+        X = [[0], [1], [2]]
+        for labels in (["nan", "red", "blue"], np.array(["nan", "red", "blue"])):
+            model = KNeighborsClassifier(1).fit(X, labels)
+            assert_array_equal(model.predict(X), labels)
+
     def test_bad_inputs_and_unfitted(self):
         for model in (LinearRegression(), LogisticRegression(), MLPClassifier(), KNeighborsClassifier(1)):
             with self.subTest(model=type(model).__name__):
